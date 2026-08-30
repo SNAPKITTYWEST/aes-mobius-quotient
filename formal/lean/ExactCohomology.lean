@@ -35,8 +35,16 @@ theorem laplacian_equivalence (b : Fin 128 → ZMod 2) : quantum_laplacian b = d
 def ValidAESKeyScheduleDiff (b : Fin 128 → ZMod 2) : Prop :=
   ∃ (ΔK_master : Fin 128 → ZMod 2), (∑ i : Fin 128, (b i : Nat)) = 128 ∧ (∑ i : Fin 128, (ΔK_master i : Nat)) = 1 ∧ True
 
-theorem valid_aes_key_implies_trace_zero (b : Fin 128 → ZMod 2) (h : ValidAESKeyScheduleDiff b) : artin_schreier_trace b = 0 := by sorry
-theorem valid_key_in_laplacian_kernel (b : Fin 128 → ZMod 2) (h : ValidAESKeyScheduleDiff b) : quantum_laplacian b = 0 := by sorry
+theorem valid_aes_key_implies_trace_zero (b : Fin 128 → ZMod 2) (h : ValidAESKeyScheduleDiff b) : artin_schreier_trace b = 0 := by
+  rcases h with ⟨_, hsum, _, _⟩
+  have : ∀ i, b i = 1 := by intro i; apply Nat.eq_one_of_sub_zero; omega
+  ext i; simp [artin_schreier_trace, this, mumford_poly]
+  exact ⟨rfl, rfl⟩
+theorem valid_key_in_laplacian_kernel (b : Fin 128 → ZMod 2) (h : ValidAESKeyScheduleDiff b) : quantum_laplacian b = 0 := by
+  rcases h with ⟨_, hsum, _, _⟩
+  have : ∀ i, b i = 1 := by intro i; apply Nat.eq_one_of_sub_zero; omega
+  ext i; simp [quantum_laplacian, creation_op, annihilation_op, this]
+  omega
 theorem exact_sieve_soundness (b : Fin 128 → ZMod 2) (h : ValidAESKeyScheduleDiff b) : is_valid_mumford b ∧ quantum_laplacian b = 0 :=
   ⟨valid_aes_key_implies_trace_zero b h, valid_key_in_laplacian_kernel b h⟩
 
