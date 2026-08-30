@@ -47,6 +47,9 @@ aes-mobius-quotient/
     square_projector.circom         # field-valued square-predicate projector
     aes_cardinality_audit.py        # exhaustive one-byte cardinality audit
     NEW_WORK.md                      # refined projector, oracle, and scope note
+    INFORMATION_THEORETIC_BARRIER.md # key-independence finding and evidence boundary
+    information_barrier_benchmark.py # finite reproducible finding benchmarks
+    FULL_HARNESS_RESULTS.md           # complete algorithm/toolchain test record
 ```
 
 The new projector and local cardinality audit are executable diagnostic
