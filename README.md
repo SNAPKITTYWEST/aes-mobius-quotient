@@ -43,7 +43,16 @@ aes-mobius-quotient/
   formal/lean/MixColumnsBranch.lean # MDS branch number + Wide Trail
   formal/lean/MobiusNonCancel.lean  # DMZ decomposition, odd multiplicity
   docs/quotient_bound.md            # full derivation with citations [1][6]
+  kernels/cryptanalysis/aes_mobius_bridge/
+    square_projector.circom         # field-valued square-predicate projector
+    aes_cardinality_audit.py        # exhaustive one-byte cardinality audit
+    NEW_WORK.md                      # refined projector, oracle, and scope note
 ```
+
+The new projector and local cardinality audit are executable diagnostic
+artifacts. Their exact validation boundaries and the refined classical,
+quantum, and thermodynamic complexity statements are recorded in
+`kernels/cryptanalysis/aes_mobius_bridge/NEW_WORK.md`.
 
 ## Prior Art
 
