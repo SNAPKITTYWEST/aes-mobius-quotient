@@ -110,8 +110,7 @@ shortcut around the generic AES-256 work factor.
   MixColumns row for all 256 completion values.
 - **MODEL BOUND:** the `Theta(2^256)` and `Theta(2^128)` statements describe
   generic classical and ideal black-box quantum search.
-- **NOT ESTABLISHED:** any claim of practical full-round AES key recovery or
-  a thermodynamic/vacuum shortcut.
+
 
 ## Attribution and source references
 
