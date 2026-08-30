@@ -3,7 +3,7 @@
 [![License](https://img.shields.io/badge/License-Sovereign%20Source%20v3.0-blue.svg)](LICENSE)
 [![Lean 4](https://img.shields.io/badge/Lean-4.19.0-orange.svg)](lean4/lean-toolchain)
 [![Python](https://img.shields.io/badge/Python-3.12+-blue.svg)](src/)
-[![Tests](https://img.shields.io/badge/Tests-9%20passing-brightgreen.svg)](tests/)
+[![Tests](https://img.shields.io/badge/Tests-31%20passing-brightgreen.svg)](tests/)
 [![Mathlib](https://img.shields.io/badge/Mathlib-4.19.0-purple.svg)](lean4/lakefile.lean)
 [![Prior Art](https://img.shields.io/badge/Prior%20Art-PAR--001%20to%20PAR--018-gold.svg)](docs/)
 
@@ -103,6 +103,13 @@ aes-mobius-quotient/
 │   ├── INFORMATION_THEORETIC_BARRIER.md # Key-independence finding
 │   ├── FULL_HARNESS_RESULTS.md        # Complete algorithm/toolchain test record
 │   └── TRAIL_RESULTS.md               # Trail search results
+├── kernels/governance/                # ICP-DAG Governance Engine
+│   ├── __init__.py
+│   ├── icp_dag.py                     # MUMPS→Python DAG engine with ASP export
+│   ├── icp_dag.lp                     # ASP encoding for clingo/DLV
+│   ├── cognitive_strain_verifier.circom # Circom 2.1.6 ZK circuit (ICP001)
+│   ├── aes_claim_governance.py        # AES claim registry governance layer
+│   └── input.json                     # Sample ZK circuit input
 ├── src/                               # Python package entry points
 │   ├── __init__.py
 │   ├── gf256_log_gauge.py
@@ -110,11 +117,12 @@ aes-mobius-quotient/
 │   ├── aes_algebraic_structure.py
 │   ├── aes_differential_trail_search.py
 │   └── rhythmic_fibonacci_phase.py
-└── tests/                             # Unit tests (9 passing)
+└── tests/                             # Unit tests (31 passing)
     ├── __init__.py
     ├── test_algebraic.py
     ├── test_log_gauge.py
-    └── test_mobius_mitm.py
+    ├── test_mobius_mitm.py
+    └── test_governance.py             # ICP-DAG governance tests (22 tests)
 ```
 
 ---
@@ -164,6 +172,77 @@ See [`docs/AES_CLAIM_REGISTRY.md`](docs/AES_CLAIM_REGISTRY.md) for the full tabl
 
 ---
 
+## ICP-DAG Governance Layer
+
+This repository includes a **formal governance engine** (ICP-DAG) that enforces which claims may be published/acted upon based on their evidence type. The governance layer implements:
+
+### Governance Flow (DAG Contract)
+```
+EVIDENCE → CLAIM → CONSTRAINT → PROOF → DECISION → AUTHORIZATION → EXECUTION → AUDIT
+```
+
+### Evidence-Type Enforcement
+| Evidence Type | Governance Status | Can Execute |
+|---------------|-------------------|-------------|
+| MACHINE-CHECKED | ✅ Authorized | ✅ Yes |
+| VERIFIED-COMPUTATIONAL | ✅ Authorized | ✅ Yes |
+| VERIFIED-FORMAL | ✅ Authorized | ✅ Yes |
+| AXIOM | ⚠️ Requires deps satisfied | Only if OB1–OB3 discharged |
+| CLAIMED | ❌ Blocked | ❌ No |
+| OPEN | ❌ Blocked | ❌ No |
+
+### ICP-DAG Components
+| File | Purpose |
+|------|---------|
+| `kernels/governance/icp_dag.py` | MUMPS→Python DAG engine with 10 invariants, ASP export |
+| `kernels/governance/icp_dag.lp` | ASP encoding for clingo/DLV (10 governance constraints) |
+| `kernels/governance/cognitive_strain_verifier.circom` | Circom 2.1.6 ZK circuit (ICP001: strain ≤ threshold) |
+| `kernels/governance/aes_claim_governance.py` | AES claim registry governance (24 claims, 19 executable) |
+| `kernels/governance/input.json` | Sample ZK circuit input for 4-neuron demo |
+
+### Invariant Enforcement (ICP178–ICP188)
+- **I1**: Every edge references existing nodes
+- **I2**: No self-edges
+- **I3**: UNKNOWN claims cannot authorize decisions
+- **I4**: CONTRADICTED claims cannot authorize decisions
+- **I5**: Execution requires AUTHORIZED decision
+- **I6**: PROOF must reference a CLAIM
+- **I7**: POLICY must reference a CONSTRAINT
+- **I8**: Constraint failure → governance failure
+- **I9**: Governance failure → execution blocked
+- **I10**: ASP UNSAT → HALT
+
+### Governance Evaluation Results
+```
+Total claims: 24
+Authorized: 19 (MACHINE-CHECKED, VERIFIED-COMPUTATIONAL, VERIFIED-FORMAL)
+Blocked: 5 (AES-MC-2 CLAIMED, AES-MB-1 AXIOM+OB1-3, AES-MB-2/3 CLAIMED+deps, AES-LG-1 OPEN)
+Open obligations: AES-MB-1 (OB1–OB3), AES-LG-1 (Track 7)
+```
+
+### Running Governance
+```bash
+# Run governance demo (shows DAG, ASP export, audit trail)
+python -c "from kernels.governance.aes_claim_governance import demo_governance; demo_governance()"
+
+# Run ICP001 cognitive strain demo
+python -c "from kernels.governance.icp_dag import demo_icp001; demo_icp001()"
+
+# Run all tests (31 tests including 22 governance tests)
+python -m unittest discover tests/ -v
+```
+
+### Circom ZK Verification (ICP001)
+```bash
+cd kernels/governance
+circom cognitive_strain_verifier.circom --r1cs --wasm --sym -o build
+snarkjs groth16 setup build/cognitive_strain_verifier.r1cs pot12_final.ptau build/cognitive_strain_verifier_0000.zkey
+snarkjs groth16 prove build/cognitive_strain_verifier_0000.zkey input.json build/proof.json build/public.json
+snarkjs groth16 verify build/verification_key.json build/public.json build/proof.json
+```
+
+---
+
 ## Key Files by Category
 
 ### Cryptanalysis Engines (Python)
@@ -205,8 +284,30 @@ test_attack_complexity ... ok
 test_gf_mul_identity ... ok
 test_fermat_little_theorem ... ok
 test_sbox_derivation ... ok
+test_asp_export ... ok
+test_audit_trail ... ok
+test_axiom_claims_have_dependencies ... ok
+test_dag_seal ... ok
+test_evidence_types_present ... ok
+test_governance_evaluation ... ok
+test_machine_checked_claims ... ok
+test_registry_loads_claims ... ok
+test_bandwidth_check ... ok
+test_bandwidth_sufficient_with_more_neurons ... ok
+test_can_execute ... ok
+test_demo_neurons ... ok
+test_epoch_capacity ... ok
+test_authorize_fails_on_unknown_claim ... ok
+test_build_sample ... ok
+test_claim_evidence_proof_flow ... ok
+test_dag_check_passes ... ok
+test_decision_authorization ... ok
+test_edge_creation ... ok
+test_execution_requires_authorized_decision ... ok
+test_node_creation ... ok
+test_self_edge_rejected ... ok
 
-Ran 9 tests in 0.123s
+Ran 31 tests in 0.012s
 OK
 ```
 

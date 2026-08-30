@@ -1,0 +1,13 @@
+{
+  "neuron_ids": ["1", "2", "3", "4"],
+  "hidden_strain_scalars": [45, 88, 12, 91],
+  "votes": [1, 0, 1, 0],
+  "epoch_indices": [0, 1, 2, 3],
+  "max_strain_threshold": 80,
+  "epoch_id": 1,
+  "proposal_id": 1,
+  "total_neurons": 4,
+  "overwhelmed_count": 2,
+  "strain_sum": 236,
+  "snapshot_root": 12345
+}
